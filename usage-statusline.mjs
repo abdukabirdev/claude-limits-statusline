@@ -1,4 +1,4 @@
-// Status line: model (animated gradient), folder, git, clock, context,
+// Status line: model (animated gradient), effort, folder, git, clock, context,
 // 5-hour usage with history and forecast, weekly usage with a daily budget.
 // Claude Code passes the session state as JSON on stdin; rate_limits is
 // present for claude.ai subscribers after the first API response.
@@ -214,6 +214,13 @@ process.stdin.on('end', () => {
     const top = [];
     const model = input?.model?.display_name || input?.model?.id;
     if (model) top.push(bold(gradient(`◆ ${model}`)));
+
+    // effort level of the current session (low / medium / high / xhigh / max)
+    const effort = input?.effort?.level;
+    if (effort) {
+        const effortColor = { low: c.dim, medium: c.time, high: c.dirty, xhigh: c.del, max: c.del }[effort] || c.time;
+        top.push(effortColor(`⚡ ${effort}`));
+    }
 
     const cwd = input?.workspace?.current_dir || input?.cwd || process.cwd();
     top.push(c.dir(`📁 ${basename(cwd) || cwd}`));

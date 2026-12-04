@@ -11,6 +11,7 @@ context ━━━━━━━━ 4% │ 5h ━━━━━━━━ 2% ⟳ 14:20
 
 **Line 1**
 - model name with a slowly moving rainbow gradient
+- effort level of the session (`⚡ high`), coloured from grey (low) to red (xhigh / max)
 - current folder
 - git branch with the number of changed files (`●2`) or `✓` when clean
 - lines added / removed in the session
