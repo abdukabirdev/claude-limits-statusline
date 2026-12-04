@@ -3,8 +3,8 @@
 A two-line status line for [Claude Code](https://claude.com/claude-code) that shows how much of your limits is left and how fast you are spending them.
 
 ```
-◆ Opus 5.5 │ 📁 postix │ ⎇ main ●2 │ ⏱ 0м │ 🕤 09:39
-контекст ━━━━━━━━ 4% │ 5ч ━━━━━━━━ 2% ⟳ 14:20 (через 4ч 40м) → ~31% │ неделя ━━━━━━━━ 10% ⟳ чт 18:00 (через 6д 8ч) ≈14%/день
+◆ Opus 5.5 │ 📁 my-app │ ⎇ main ●2 │ ⏱ 1h 6m │ 🕤 09:39
+context ━━━━━━━━ 4% │ 5h ━━━━━━━━ 2% ⟳ 14:20 (in 4h 40m) → ~31% │ week ━━━━━━━━ 10% ⟳ thu 18:00 (in 6d 8h) ≈14%/day
 ```
 
 ## What it shows
@@ -19,8 +19,8 @@ A two-line status line for [Claude Code](https://claude.com/claude-code) that sh
 
 **Line 2**
 - **context**: how full the context window is; at 80 % a blinking "compaction soon" warning appears
-- **5-hour limit**: used %, a sparkline of the current window, reset time and countdown, and a forecast at your current pace (`→ ~31%` at reset, or `⚠ кончится ~13:05` if you will run out before it)
-- **weekly limit**: used %, reset day and time, and a daily budget (`≈14%/день`): how much you can spend per day so the week lasts
+- **5-hour limit**: used %, a sparkline of the current window, reset time and countdown, and a forecast at your current pace (`→ ~31%` at reset, or `⚠ runs out ~13:05` if you will run out before it)
+- **weekly limit**: used %, reset day and time, and a daily budget (`≈14%/day`): how much you can spend per day so the week lasts
 
 Bars and numbers go green → yellow → orange → red as usage grows.
 
@@ -56,11 +56,14 @@ All in `~/.claude/`, all safe to delete:
 
 - `statusline-git-cache.json`: git branch / status cache
 - `usage-history.json`: 5-hour usage samples (one per 10 minutes) for the sparkline
-- `five_hour_usage.json`: the latest 5-hour usage, for other scripts to read
 
 ## Language
 
-Labels are in Russian for now (`контекст`, `5ч`, `неделя`, `через`, `/день`).
+English and Russian. The script takes the first of:
+
+1. `--lang=en` or `--lang=ru` in the command: `node ~/.claude/usage-statusline.mjs --lang=ru`
+2. the `STATUSLINE_LANG` environment variable
+3. the system locale (Russian if it starts with `ru`, English otherwise)
 
 ---
 
@@ -68,4 +71,4 @@ Labels are in Russian for now (`контекст`, `5ч`, `неделя`, `че�
 
 Статуслайн для Claude Code в две строки: модель, папка, git, время сессии, часы, а ниже заполненность контекста, 5-часовой и недельный лимиты. Для 5-часового лимита есть график, время сброса и прогноз в текущем темпе. Для недельного показано, сколько процентов в день можно тратить, чтобы хватило до сброса.
 
-Установка: положить `usage-statusline.mjs` в `~/.claude/` и добавить в `~/.claude/settings.json` блок `statusLine`, как выше.
+Установка: положить `usage-statusline.mjs` в `~/.claude/` и добавить в `~/.claude/settings.json` блок `statusLine`, как выше. Язык подписей берётся из системы; чтобы задать русский явно, добавьте `--lang=ru` в конец команды.
