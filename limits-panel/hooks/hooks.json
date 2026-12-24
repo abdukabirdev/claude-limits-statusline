@@ -1,0 +1,4 @@
+{
+  "description": "Панель лимитов и строки агентов",
+  "modules": ["./register.ts"]
+}

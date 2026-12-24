@@ -1,0 +1,7 @@
+{
+  "name": "limits-panel",
+  "version": "1.0.0",
+  "description": "Панель лимитов в светящейся рамке над строкой ввода и список агентов в том же стиле",
+  "author": { "name": "abdukabirdev", "url": "https://github.com/abdukabirdev" },
+  "repository": "https://github.com/abdukabirdev/claude-limits-statusline"
+}

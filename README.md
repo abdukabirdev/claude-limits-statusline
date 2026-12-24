@@ -1,75 +1,51 @@
-# claude-limits-statusline
+# limits-panel
 
-A two-line status line for [Claude Code](https://claude.com/claude-code) that shows how much of your limits is left and how fast you are spending them.
+Мод для [Claude Code](https://claude.com/claude-code): панель лимитов в светящейся рамке над строкой ввода и список фоновых агентов в том же стиле.
 
-```
-◆ Opus 5.5 │ 📁 my-app │ ⎇ main ●2 │ ⏱ 1h 6m │ 🕤 09:39
-context ━━━━━━━━ 4% │ 5h ━━━━━━━━ 2% ⟳ 14:20 (in 4h 40m) → ~31% │ week ━━━━━━━━ 10% ⟳ thu 18:00 (in 6d 8h) ≈14%/day
-```
+![Вид панели (рендер, не снимок терминала)](limits-panel/preview.png)
 
-## What it shows
+## Что показывает
 
-**Line 1**
-- model name with a slowly moving rainbow gradient
-- effort level of the session (`⚡ high`), coloured from grey (low) to red (xhigh / max)
-- current folder
-- git branch with the number of changed files (`●2`) or `✓` when clean
-- lines added / removed in the session
-- session time
-- clock with an emoji face that matches the hour
+- **Контекст, 5 часов, неделя**: шкала, процент, время сброса.
+- **Прогноз**: до какого времени хватит пятичасового лимита при нынешнем темпе, или сколько будет занято к сбросу.
+- **Бюджет**: сколько процентов в день можно тратить, чтобы хватило недельного лимита.
+- **На рамке**: модель, уровень усилия (появляется после первого вызова инструмента или ответа), папка, ветка, число изменённых файлов, время сессии, часы.
+- **Агенты**: статус, тип, чем занят, время, токены.
 
-**Line 2**
-- **context**: how full the context window is; at 80 % a blinking "compaction soon" warning appears
-- **5-hour limit**: used %, a sparkline of the current window, reset time and countdown, and a forecast at your current pace (`→ ~31%` at reset, or `⚠ runs out ~13:05` if you will run out before it)
-- **weekly limit**: used %, reset day and time, and a daily budget (`≈14%/day`): how much you can spend per day so the week lasts
+С 90 % краснеет строка лимита, с 95 % и рамка. В окне уже 48 символов вместо панели одна строка.
 
-Bars and numbers go green → yellow → orange → red as usage grows.
+## Требования
 
-## Requirements
+- Claude Code 2.1.326 или новее (`claude --version`)
+- терминал с поддержкой 24-битного цвета
+- подписка claude.ai: лимиты появляются после первого ответа
 
-- Node.js 18+
-- Claude Code with a claude.ai subscription (Pro / Max): the 5-hour and weekly limits only appear after the first answer in a session
-- a terminal with true colour (24-bit) support
-- `git` in `PATH` (optional, for the branch part)
+## Попробовать без установки
 
-## Install
-
-1. Copy `usage-statusline.mjs` into `~/.claude/`.
-2. Add this to `~/.claude/settings.json`:
-
-```json
-{
-  "statusLine": {
-    "type": "command",
-    "command": "node ~/.claude/usage-statusline.mjs",
-    "refreshInterval": 1
-  }
-}
+```bash
+claude --plugin-dir ./limits-panel
 ```
 
-On Windows use the full path, for example `node C:/Users/<you>/.claude/usage-statusline.mjs`.
+## Установить
 
-`refreshInterval: 1` redraws the line every second, so the clock, countdowns and gradient stay live. The script is light: git is asked at most once every 5 seconds per folder.
+```bash
+claude plugin marketplace add abdukabirdev/claude-limits-statusline
+claude plugin install limits-panel@abdukabir-mods
+```
 
-## Files it writes
+Если раньше стоял статуслайн `usage-statusline.mjs`, убери блок `statusLine` из `~/.claude/settings.json`, иначе цифры будут показаны дважды.
 
-All in `~/.claude/`, all safe to delete:
+## Настройка
 
-- `statusline-git-cache.json`: git branch / status cache
-- `usage-history.json`: 5-hour usage samples (one per 10 minutes) for the sparkline
+- Цвета: объект `C` в начале `limits-panel/hooks/draw.ts`.
+- Английский язык: переменная окружения `STATUSLINE_LANG=en`.
+- Свернуть панель: Ctrl+X, затем Ctrl+A.
 
-## Language
+## Ограничения
 
-English and Russian. The script takes the first of:
+- Рамка рисуется вокруг панели, а не вокруг всего терминала.
+- Строки workflow и строку `main` Claude Code модам не отдаёт, они остаются стандартными.
 
-1. `--lang=en` or `--lang=ru` in the command: `node ~/.claude/usage-statusline.mjs --lang=ru`
-2. the `STATUSLINE_LANG` environment variable
-3. the system locale (Russian if it starts with `ru`, English otherwise)
+## Старый вариант
 
----
-
-## По-русски
-
-Статуслайн для Claude Code в две строки: модель, папка, git, время сессии, часы, а ниже заполненность контекста, 5-часовой и недельный лимиты. Для 5-часового лимита есть график, время сброса и прогноз в текущем темпе. Для недельного показано, сколько процентов в день можно тратить, чтобы хватило до сброса.
-
-Установка: положить `usage-statusline.mjs` в `~/.claude/` и добавить в `~/.claude/settings.json` блок `statusLine`, как выше. Язык подписей берётся из системы; чтобы задать русский явно, добавьте `--lang=ru` в конец команды.
+`usage-statusline.mjs` остаётся в репозитории: это прежний статуслайн без рамки, он работает через настройку `statusLine` и мода не требует.
