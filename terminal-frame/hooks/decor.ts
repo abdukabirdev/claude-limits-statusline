@@ -30,6 +30,15 @@ export const PLACEHOLDER = 'Напиши, что сделать'
 
 // ---------- расчёт
 
+// Приветствие под логотипом. Перед праздником считает дни до Нового года.
+export const greeting = (date: Date): string => {
+  const hour = date.getHours()
+  const hello = hour < 5 ? 'Доброй ночи' : hour < 12 ? 'Доброе утро' : hour < 18 ? 'Добрый день' : 'Добрый вечер'
+  if (date.getMonth() === 0 && date.getDate() <= 3) return `${hello} · с Новым годом`
+  if (date.getMonth() !== 11) return hello
+  return `${hello} · до Нового года дней: ${32 - date.getDate()}`
+}
+
 export type Piece = { text: string; color: string }
 
 const hex = (value: number) => '#' + value.toString(16).padStart(6, '0')

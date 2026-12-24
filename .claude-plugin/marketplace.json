@@ -13,7 +13,7 @@
     {
       "name": "terminal-frame",
       "source": "./terminal-frame",
-      "description": "Изумрудное оформление Claude Code: рамка, живой фон, волна во время работы, линии и тема"
+      "description": "Оживляет Claude Code: персонаж, погода, фейерверк, рамка с бегущим светом и тема"
     }
   ]
 }
