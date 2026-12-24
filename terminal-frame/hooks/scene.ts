@@ -6,10 +6,18 @@ import type { RGB } from './color'
 
 // ---------- настройки: меняй здесь
 
-const FRAME: RGB = [38, 104, 76] // рамка в покое
-const GLOW: RGB = [176, 255, 220] // свет, бегущий по рамке
-const SPARK_DARK: RGB = [24, 40, 33] // искра почти погасла
-const SPARK_LIGHT: RGB = [70, 168, 122] // искра в пике
+const FRAME: RGB = [52, 74, 72] // рамка в покое
+const GLOW_ONE: RGB = [255, 214, 140] // первый огонь на рамке: золото
+const GLOW_TWO: RGB = [186, 166, 255] // второй огонь: сирень
+const SPARK_DARK: RGB = [28, 38, 38] // искра почти погасла
+// Цвета искр в пике. Чем чаще цвет в списке, тем больше таких искр.
+const SPARK_LIGHTS: RGB[] = [
+  [84, 160, 130], // изумруд
+  [84, 160, 130],
+  [104, 176, 200], // голубой
+  [150, 134, 214], // сирень
+  [214, 176, 108], // золото
+]
 const GLOW_SIZE = 16 // длина света в символах
 const CELLS_PER_SPARK = 75 // меньше число = больше искр; 0 = без искр
 
@@ -51,10 +59,10 @@ export function drawScene(columns: number, rows: number, time: number): Uint32Ar
     const climb = random(n, 2) * innerH - time * (0.12 + random(n, 3) * 0.3)
     const y = 1 + Math.floor(((climb % innerH) + innerH) % innerH)
     const light = (Math.sin(time * (0.5 + random(n, 4)) + random(n, 5) * 6.28) + 1) / 2
-    put(x, Math.min(y, rows - 2), SPARKS[Math.floor(random(n, 6) * SPARKS.length)] ?? SPACE, mix(SPARK_DARK, SPARK_LIGHT, light ** 2))
+    put(x, Math.min(y, rows - 2), SPARKS[Math.floor(random(n, 6) * SPARKS.length)] ?? SPACE, mix(SPARK_DARK, SPARK_LIGHTS[Math.floor(random(n, 7) * SPARK_LIGHTS.length)] ?? SPARK_DARK, light ** 2))
   }
 
-  // Рамка: два огня бегут по кругу навстречу противоположным углам.
+  // Рамка: два огня разного цвета бегут по кругу друг напротив друга.
   const total = 2 * (columns + rows) - 4
   const head = (time * 12) % total
   const edge = (index: number): number => {
@@ -62,8 +70,9 @@ export function drawScene(columns: number, rows: number, time: number): Uint32Ar
       const raw = Math.abs(index - (at % total))
       return Math.min(raw, total - raw)
     }
-    const far = Math.min(from(head), from(head + total / 2))
-    return mix(FRAME, GLOW, Math.exp(-((far / GLOW_SIZE) ** 2)))
+    const one = from(head)
+    const two = from(head + total / 2)
+    return mix(FRAME, one <= two ? GLOW_ONE : GLOW_TWO, Math.exp(-((Math.min(one, two) / GLOW_SIZE) ** 2)))
   }
   const right = columns - 1
   const bottom = rows - 1

@@ -1,6 +1,6 @@
 # terminal-frame
 
-Изумрудное оформление всего Claude Code в терминале.
+Оформление всего Claude Code в терминале: изумруд с акцентами золота, сирени и голубого.
 
 - **Окно**: рамка с бегущим светом, искры на пустом месте.
 - **Работа**: русское слово вместо «Composing…» и живая волна под ним. Время и токены остаются.
@@ -25,7 +25,7 @@
 Чтобы залить весь фон ровным цветом, добавь в `settings.json` редактора VS Code:
 
 ```json
-"workbench.colorCustomizations": { "terminal.background": "#0b1410" }
+"workbench.colorCustomizations": { "terminal.background": "#0e1416" }
 ```
 
 ## Настройка

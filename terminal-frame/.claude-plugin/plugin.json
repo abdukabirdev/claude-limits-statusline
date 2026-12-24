@@ -1,6 +1,6 @@
 {
   "name": "terminal-frame",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Изумрудное оформление Claude Code: рамка вокруг окна, живой фон, волна во время работы, светящиеся линии и тема",
   "author": {
     "name": "abdukabirdev",
