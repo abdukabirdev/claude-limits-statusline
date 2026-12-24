@@ -1,0 +1,7 @@
+{
+  "name": "terminal-frame",
+  "version": "1.0.0",
+  "description": "Рамка с бегущим светом вокруг всего окна, живой фон и изумрудная тема с цветной строкой ввода",
+  "author": { "name": "abdukabirdev", "url": "https://github.com/abdukabirdev" },
+  "repository": "https://github.com/abdukabirdev/claude-limits-statusline"
+}

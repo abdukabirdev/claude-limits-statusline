@@ -1,2 +1,3 @@
 .claude-plugin/types/
 limits-panel/tsconfig.json
+terminal-frame/tsconfig.json

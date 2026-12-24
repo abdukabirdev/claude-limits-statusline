@@ -1,12 +1,19 @@
 {
   "name": "abdukabir-mods",
   "description": "Моды для Claude Code: панель лимитов и список агентов",
-  "owner": { "name": "abdukabirdev" },
+  "owner": {
+    "name": "abdukabirdev"
+  },
   "plugins": [
     {
       "name": "limits-panel",
       "source": "./limits-panel",
       "description": "Панель лимитов в светящейся рамке и список агентов в том же стиле"
+    },
+    {
+      "name": "terminal-frame",
+      "source": "./terminal-frame",
+      "description": "Рамка вокруг всего окна, живой фон и изумрудная тема"
     }
   ]
 }

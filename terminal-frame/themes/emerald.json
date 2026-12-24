@@ -1,0 +1,23 @@
+{
+  "name": "Изумруд",
+  "base": "dark",
+  "overrides": {
+    "claude": "#5ee6a8",
+    "claudeShimmer": "#c4ffe2",
+    "promptBorder": "#3fb984",
+    "promptBorderShimmer": "#a6ffd6",
+    "effortUltra": "#5ee6a8",
+    "permission": "#5fd0d6",
+    "permissionShimmer": "#b5f3f6",
+    "suggestion": "#5ee6a8",
+    "subtle": "#3d5a4d",
+    "inactive": "#8aa89a",
+    "inactiveShimmer": "#c0d8cc",
+    "userMessageBackground": "#15291f",
+    "userMessageBackgroundHover": "#1b3528",
+    "bashMessageBackgroundColor": "#122620",
+    "selectionBg": "#235c44",
+    "rate_limit_fill": "#5ee6a8",
+    "rate_limit_empty": "#1f3a2e"
+  }
+}

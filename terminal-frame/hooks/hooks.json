@@ -1,0 +1,4 @@
+{
+  "description": "Рамка вокруг окна и фон",
+  "modules": ["./register.ts"]
+}
