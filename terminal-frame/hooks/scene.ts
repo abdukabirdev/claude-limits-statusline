@@ -1,7 +1,8 @@
 // Рисует один кадр слоя под интерфейсом: рамка по краю окна и медленные искры.
 // Чистый расчёт, без обращений к Claude Code.
 
-type RGB = readonly [number, number, number]
+import { mix } from './color'
+import type { RGB } from './color'
 
 // ---------- настройки: меняй здесь
 
@@ -16,15 +17,8 @@ const CELLS_PER_SPARK = 75 // меньше число = больше искр; 0
 
 const DEFAULT = 0x01000000 // цвет терминала по умолчанию
 const SPACE = 0x20
-const LEVELS = 24 // ступеней яркости: терминал держит ограниченное число цветов
 const SPARKS = ['·', '∙', '•'].map(ch => ch.codePointAt(0) ?? SPACE)
 const code = (ch: string) => ch.codePointAt(0) ?? SPACE
-
-const mix = (a: RGB, b: RGB, amount: number): number => {
-  const k = Math.round(Math.max(0, Math.min(1, amount)) * LEVELS) / LEVELS
-  const at = (i: 0 | 1 | 2) => Math.round(a[i] + (b[i] - a[i]) * k)
-  return (at(0) << 16) | (at(1) << 8) | at(2)
-}
 
 // Постоянное псевдослучайное число от 0 до 1 для искры номер n.
 const random = (n: number, salt: number): number => {

@@ -13,7 +13,7 @@
     {
       "name": "terminal-frame",
       "source": "./terminal-frame",
-      "description": "Рамка вокруг всего окна, живой фон и изумрудная тема"
+      "description": "Изумрудное оформление Claude Code: рамка, живой фон, волна во время работы, линии и тема"
     }
   ]
 }
