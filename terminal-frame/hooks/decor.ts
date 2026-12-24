@@ -15,7 +15,8 @@ const ALARM: RGB = [255, 107, 129]
 const ALARM_FADE: RGB = [48, 24, 30]
 
 export const WAVE_WIDTH = 36
-const LINE_WIDTH = 64
+const MIN_LINE = 64 // в широком окне линия длиннее: LINE_SHARE его ширины
+const LINE_SHARE = 0.8
 
 // Слова рядом со значком, пока Claude работает. Чтобы вернуть английские, поставь null.
 const WORDS: Record<string, string> | null = {
@@ -64,7 +65,7 @@ export function glowLine(kind: LineKind, columns: number, label = ''): Piece[] {
   const start: Piece[] = [{ text: head, color: hex(mix(from, from, 0)) }]
   if (label) start.push({ text: ` ${label} `, color: hex(mix(from, from, 0)) })
   const used = start.reduce((n, piece) => n + piece.text.length, 0)
-  const length = Math.min(LINE_WIDTH, columns - 6) - used
+  const length = Math.min(Math.max(MIN_LINE, Math.floor(columns * LINE_SHARE)), columns - 6) - used
   const pieces = start
   for (let i = 0; i < length; i++) {
     const at = i / Math.max(1, length - 1)

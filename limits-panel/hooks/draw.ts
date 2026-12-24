@@ -12,10 +12,13 @@ export type PanelData = {
   folder: string
   branch?: string
   changed: number
+  added?: number // строк добавлено и удалено за сессию
+  removed?: number
   startedAt?: number
   context?: { percent?: number; tokens?: number; window: number }
   five?: Limit
   week?: Limit
+  history?: readonly number[] // расход пяти часов по ходу окна, в процентах
 }
 
 export type AgentData = {
@@ -31,21 +34,27 @@ export type AgentData = {
 // ---------- цвета: меняй здесь
 
 export const C = {
-  background: [22, 22, 34] as RGB,
-  frame: [74, 70, 122] as RGB, // рамка в покое
-  glow: [190, 200, 255] as RGB, // блик, бегущий по рамке
-  barFrom: [104, 88, 190] as RGB, // шкала: начало
-  barTo: [140, 200, 255] as RGB, // шкала: конец
-  accent: [164, 160, 255] as RGB,
-  text: [214, 217, 236] as RGB,
-  muted: [138, 142, 170] as RGB,
-  track: [52, 52, 76] as RGB,
+  frame: [48, 92, 70] as RGB, // рамка в покое
+  glow: [190, 250, 210] as RGB, // блик, бегущий по рамке
+  accent: [134, 232, 165] as RGB,
+  text: [220, 238, 227] as RGB,
+  muted: [134, 164, 148] as RGB,
+  track: [40, 60, 50] as RGB,
   alarm: [255, 107, 129] as RGB,
   alarmDark: [128, 52, 74] as RGB,
 }
 
-const ROW_ALARM = 90 // с этого процента краснеет строка
+// Цвет шкалы и процента по расходу: до 50% зелёный, до 75% жёлтый, до 90% оранжевый, дальше красный.
+const LEVELS: { below: number; from: RGB; to: RGB }[] = [
+  { below: 50, from: [44, 122, 84], to: [134, 232, 165] },
+  { below: 75, from: [140, 118, 46], to: [249, 222, 120] },
+  { below: 90, from: [146, 86, 42], to: [251, 172, 104] },
+  { below: Infinity, from: C.alarmDark, to: C.alarm },
+]
+const level = (percent: number) => LEVELS.find(l => percent < l.below) ?? LEVELS[LEVELS.length - 1]!
+
 const FRAME_ALARM = 95 // с этого процента краснеет рамка
+const COMPACT_WARNING = 80 // с этого процента контекста мигает «скоро сжатие»
 const GLOW_SIZE = 9 // ширина блика в символах
 export const PANEL_ROWS = 5
 const MIN_PANEL_WIDTH = 48
@@ -58,7 +67,7 @@ const WORDS = {
     d: 'д', h: 'ч', m: 'м', s: 'с',
     context: 'контекст', five: '5 часов', week: 'неделя',
     shortContext: 'конт', shortFive: '5ч', shortWeek: 'нед',
-    of: 'из', reset: 'сброс', in: 'через', until: 'хватит до', atReset: 'к сбросу', perDay: '%/день',
+    of: 'из', reset: 'сброс', in: 'через', until: 'хватит до', atReset: 'к сбросу', perDay: '%/день', compactSoon: 'скоро сжатие',
     wait: 'появится после первого ответа',
   },
   en: {
@@ -66,7 +75,7 @@ const WORDS = {
     d: 'd', h: 'h', m: 'm', s: 's',
     context: 'context', five: '5 hours', week: 'week',
     shortContext: 'ctx', shortFive: '5h', shortWeek: 'wk',
-    of: 'of', reset: 'resets', in: 'in', until: 'lasts until', atReset: 'at reset', perDay: '%/day',
+    of: 'of', reset: 'resets', in: 'in', until: 'lasts until', atReset: 'at reset', perDay: '%/day', compactSoon: 'compaction soon',
     wait: 'shown after the first reply',
   },
 }
@@ -142,11 +151,10 @@ export const modelName = (id: string): string => {
 
 // ---------- содержимое панели
 
-const bar = (percent: number, size: number, isAlarm: boolean): Line => {
+const bar = (percent: number, size: number): Line => {
   const p = Math.max(0, Math.min(100, percent))
   const full = p > 0 ? Math.max(1, Math.round((p / 100) * size)) : 0
-  const from = isAlarm ? C.alarmDark : C.barFrom
-  const to = isAlarm ? C.alarm : C.barTo
+  const { from, to } = level(percent)
   const line: Line = []
   for (let i = 0; i < full; i++) line.push({ text: '━', color: mix(from, to, size > 1 ? i / (size - 1) : 1) })
   if (full < size) line.push({ text: '─'.repeat(size - full), color: C.track })
@@ -154,7 +162,8 @@ const bar = (percent: number, size: number, isAlarm: boolean): Line => {
 }
 
 // Чем больше rank, тем раньше кусок исчезает в узком окне.
-type Detail = { text: string; color: RGB; rank: number }
+// line нужен, когда внутри куска несколько цветов.
+type Detail = { text: string; color: RGB; rank: number; line?: Line }
 
 const fitDetails = (details: Detail[], room: number): Line => {
   let left = details
@@ -163,22 +172,28 @@ const fitDetails = (details: Detail[], room: number): Line => {
     const worst = Math.max(...left.map(d => d.rank))
     left = left.filter(d => d.rank !== worst)
   }
-  return left.flatMap((d, i): Line => [...(i ? [{ text: ' · ', color: C.frame }] : []), { text: d.text, color: d.color }])
+  return left.flatMap((d, i): Line => [...(i ? [{ text: ' · ', color: C.frame }] : []), ...(d.line ?? [{ text: d.text, color: d.color }])])
 }
 
-const meter = (label: string, percent: number | undefined, details: Detail[], room: number, forceAlarm = false): Line => {
-  const isAlarm = forceAlarm || (percent ?? 0) >= ROW_ALARM
+const meter = (label: string, percent: number | undefined, details: Detail[], room: number): Line => {
   const size = Math.max(8, Math.min(30, Math.floor(room * 0.24)))
   const line: Line = [{ text: label.padEnd(10), color: C.muted }]
   if (percent === undefined) line.push({ text: '─'.repeat(size), color: C.track }, { text: '    —  ', color: C.muted })
   else
-    line.push(...bar(percent, size, isAlarm), {
+    line.push(...bar(percent, size), {
       text: `${Math.round(percent)}%`.padStart(5) + '  ',
-      color: isAlarm ? C.alarm : C.text,
+      color: level(percent).to,
       bold: true,
     })
   return [...line, ...fitDetails(details, room - lineWidth(line))]
 }
+
+const SPARK = '▁▂▃▄▅▆▇█'
+const sparkline = (values: readonly number[]): Line =>
+  values.map(v => ({
+    text: SPARK[Math.max(0, Math.min(SPARK.length - 1, Math.floor((v / 100) * SPARK.length)))] ?? '',
+    color: level(v).to,
+  }))
 
 // Когда закончится пятичасовой лимит при нынешнем темпе.
 export const forecast = (five: Limit, now: number): { runsOutAt?: number; atReset?: number } => {
@@ -192,10 +207,11 @@ export const forecast = (five: Limit, now: number): { runsOutAt?: number; atRese
 
 const contextRow = (data: PanelData, room: number, lang: Lang): Line => {
   const ctx = data.context
-  const details: Detail[] =
-    ctx?.tokens === undefined
-      ? []
-      : [{ text: `${tokens(ctx.tokens)} ${WORDS[lang].of} ${tokens(ctx.window)}`, color: C.muted, rank: 1 }]
+  const details: Detail[] = []
+  if (ctx?.tokens !== undefined)
+    details.push({ text: `${tokens(ctx.tokens)} ${WORDS[lang].of} ${tokens(ctx.window)}`, color: C.muted, rank: 2 })
+  if ((ctx?.percent ?? 0) >= COMPACT_WARNING)
+    details.push({ text: `▲ ${WORDS[lang].compactSoon}`, color: Math.floor(data.now / 1000) % 2 ? C.alarm : C.alarmDark, rank: 1 })
   return meter(WORDS[lang].context, ctx?.percent, details, room)
 }
 
@@ -204,13 +220,17 @@ const fiveRow = (data: PanelData, room: number, lang: Lang): Line => {
   const five = data.five
   if (!five) return meter(w.five, undefined, [{ text: w.wait, color: C.muted, rank: 1 }], room)
   const details: Detail[] = []
+  if (data.history && data.history.length >= 2) {
+    const line = sparkline(data.history.slice(-8))
+    details.push({ text: line.map(s => s.text).join(''), color: C.accent, rank: 4, line })
+  }
   if (five.resetsAt !== undefined) {
     details.push({ text: `${w.reset} ${hhmm(five.resetsAt)}`, color: C.muted, rank: 2 })
     details.push({ text: `${w.in} ${span(five.resetsAt - data.now, lang)}`, color: C.muted, rank: 3 })
   }
   const f = forecast(five, data.now)
   if (f.runsOutAt !== undefined) details.push({ text: `${w.until} ~${hhmm(f.runsOutAt)}`, color: C.alarm, rank: 1 })
-  else if (f.atReset !== undefined) details.push({ text: `${w.atReset} ~${Math.round(f.atReset)}%`, color: C.accent, rank: 1 })
+  else if (f.atReset !== undefined) details.push({ text: `${w.atReset} ~${Math.round(f.atReset)}%`, color: level(f.atReset).to, rank: 1 })
   return meter(w.five, five.percent, details, room)
 }
 
@@ -225,7 +245,7 @@ const weekRow = (data: PanelData, room: number, lang: Lang): Line => {
     details.push({ text: `${w.in} ${span(left, lang)}`, color: C.muted, rank: 3 })
     if (left >= 86_400_000) {
       const perDay = Math.max(0, 100 - week.percent) / (left / 86_400_000)
-      details.push({ text: `≈${Math.round(perDay)}${w.perDay}`, color: C.accent, rank: 1 })
+      details.push({ text: `≈${Math.round(perDay)}${w.perDay}`, color: level(100 - Math.min(100, perDay * 5)).to, rank: 1 })
     }
   }
   return meter(w.week, week.percent, details, room)
@@ -277,7 +297,7 @@ export function drawPanel(data: PanelData, w: number, phase: number, lang: Lang)
   left.push({ text: ' ', color: C.muted })
 
   const room = space - lineWidth(left)
-  const changed = data.branch && data.changed ? ` ●${data.changed}` : ''
+  const changed = data.branch ? (data.changed ? ` ●${data.changed}` : ' ✓') : ''
   const folder = cut(clean(data.folder), Math.max(4, Math.floor(room / 2) - 2))
   const branchRoom = room - width(folder) - width(changed) - 5
   const right: Line = [{ text: ` ${folder}`, color: C.text }]
@@ -297,7 +317,11 @@ export function drawPanel(data: PanelData, w: number, phase: number, lang: Lang)
       edge(w - 1 + y, '│'),
     ])
 
-  const age = data.startedAt === undefined ? [] : [{ text: ` ${span(data.now - data.startedAt, lang)} `, color: C.muted }]
+  const facts = [
+    ...(data.startedAt === undefined ? [] : [span(data.now - data.startedAt, lang)]),
+    ...(data.added || data.removed ? [`+${data.added ?? 0} −${data.removed ?? 0}`] : []),
+  ].join(' · ')
+  const age: Line = facts ? [{ text: ` ${facts} `, color: C.muted }] : []
   return [
     rail(['╭', '╮'], left, right, x => x),
     body(contextRow(data, inside, lang), 1),
@@ -315,7 +339,7 @@ export function drawCompact(data: PanelData, w: number, lang: Lang): Line {
     const value = percent === undefined ? '—' : `${Math.round(percent)}%`
     const next: Line = [
       { text: `${line.length ? ' · ' : ''}${label} `, color: C.muted },
-      { text: value, color: (percent ?? 0) >= ROW_ALARM ? C.alarm : C.text, bold: true },
+      { text: value, color: percent === undefined ? C.muted : level(percent).to, bold: true },
     ]
     if (lineWidth(line) + lineWidth(next) <= w) line.push(...next)
   }
@@ -332,7 +356,7 @@ const SPIN = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '�
 const icon = (status: string, frame: number): Seg => {
   switch (status) {
     case 'running': return { text: SPIN[frame % SPIN.length] ?? '•', color: C.accent }
-    case 'completed': return { text: '✓', color: C.barTo }
+    case 'completed': return { text: '✓', color: C.accent }
     case 'failed':
     case 'killed': return { text: '×', color: C.alarm }
     default: return { text: '·', color: C.muted } // ждёт
@@ -369,6 +393,5 @@ export function drawAgent(agent: AgentData, columns: number, now: number, frame:
     { text: ' '.repeat(Math.max(0, room - width(label))), color: C.muted },
     { text: right, color: C.muted },
   ]
-  const [r, g, b] = C.background
-  return `\x1b[48;2;${r};${g};${b}m` + line.map(s => `\x1b[38;2;${s.color.join(';')}m${s.text}`).join('') + '\x1b[0m'
+  return line.map(s => `\x1b[38;2;${s.color.join(';')}m${s.text}`).join('') + '\x1b[0m'
 }

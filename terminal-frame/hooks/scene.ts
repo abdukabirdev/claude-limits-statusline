@@ -11,7 +11,7 @@ import type { SceneName } from './weather'
 
 // ---------- настройки: меняй здесь
 
-const FRAME: RGB = [52, 74, 72] // рамка в покое
+const FRAME: RGB = [62, 98, 88] // рамка в покое
 const ALARM: RGB = [255, 107, 129] // рамка при ошибке
 const GLOW_SIZE = 16 // длина огня в символах
 const BULBS: RGB[] = [[255, 107, 129], [255, 206, 122], [94, 230, 168], [111, 205, 232], [183, 162, 255]]
@@ -58,7 +58,7 @@ function drawHero(canvas: Canvas, hero: NonNullable<World['hero']>, time: number
 
   const row = Math.floor(top / 2)
   if (hero.mood === 'work') {
-    // Искры из-под облака, пока Claude работает.
+    // Искры из-под ног, пока Claude работает.
     for (let n = 0; n < 7; n++) {
       const age = (time * (0.7 + random(n, 21)) + random(n, 22)) % 1
       const sx = x + 2 + Math.floor(random(n, 23) * (HERO_WIDTH - 4))
@@ -67,8 +67,8 @@ function drawHero(canvas: Canvas, hero: NonNullable<World['hero']>, time: number
   }
   if (isAsleep) {
     const step = Math.floor(time) % 3
-    for (let i = 0; i <= step; i++) put(canvas, x + HERO_WIDTH + i, row + 3 - i, i === 2 ? 'Z' : 'z', 0x8d9ea1)
-  } else if (hero.text && time - hero.textAt < TEXT_SECONDS) drawBubble(canvas, x, row + 4, hero.text)
+    for (let i = 0; i <= step; i++) put(canvas, x + HERO_WIDTH + i, row + 1 - i, i === 2 ? 'Z' : 'z', 0x8d9ea1)
+  } else if (hero.text && time - hero.textAt < TEXT_SECONDS) drawBubble(canvas, x, row + 1, hero.text)
 }
 
 function drawBubble(canvas: Canvas, heroX: number, y: number, text: string): void {

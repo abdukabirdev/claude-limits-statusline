@@ -15,7 +15,7 @@ type Style = {
 
 export const SCENES: Record<SceneName, Style> = {
   stars: { title: 'звёзды', glow: [[255, 214, 140], [186, 166, 255]], density: 75 },
-  snow: { title: 'снег', glow: [[214, 238, 255], [255, 206, 122]], density: 48 },
+  snow: { title: 'снег', glow: [[214, 238, 255], [255, 206, 122]], density: 80 },
   rain: { title: 'дождь', glow: [[122, 190, 240], [186, 166, 255]], density: 42 },
   sakura: { title: 'сакура', glow: [[255, 176, 204], [255, 214, 140]], density: 95 },
   fireflies: { title: 'светлячки', glow: [[214, 240, 120], [111, 205, 232]], density: 130 },
@@ -23,6 +23,7 @@ export const SCENES: Record<SceneName, Style> = {
 }
 
 const DARK: RGB = [28, 38, 40]
+const QUIET_ROWS = 11 // внизу, где строка ввода и панель лимитов, погоды нет
 const STAR_COLORS: RGB[] = [[84, 160, 130], [84, 160, 130], [104, 176, 200], [150, 134, 214], [214, 176, 108]]
 const PETALS: RGB[] = [[230, 150, 180], [250, 190, 210], [196, 120, 160]]
 const wrap = (value: number, size: number) => ((value % size) + size) % size
@@ -33,7 +34,7 @@ export function drawWeather(canvas: Canvas, scene: SceneName, time: number): voi
   const { density } = SCENES[scene]
   if (density === 0) return
   const w = columns - 6
-  const h = rows - 2
+  const h = Math.max(1, rows - QUIET_ROWS)
   const spot = (x: number, y: number, glyph: string, color: number) =>
     put(canvas, 3 + Math.floor(wrap(x, w)), 1 + Math.floor(wrap(y, h)), glyph, color)
 

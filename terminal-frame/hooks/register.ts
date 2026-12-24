@@ -16,7 +16,7 @@ import { SCENES, isHoliday, sceneByDate, sceneByName } from './weather'
 // ---------- настройки: меняй здесь
 
 const TICK_MS = 200 // кадр, пока Claude работает или идёт эффект
-const IDLE_EVERY = 3 // в покое рисуем каждый третий кадр
+const IDLE_EVERY = 5 // в покое рисуем раз в секунду: терминал VS Code без ускорения иначе греет процессор
 const SLEEP_AFTER = 180 // через столько секунд тишины персонаж засыпает
 const SLEEP_EVERY = 10 // и кадры идут раз в две секунды
 const FIREWORK_FROM_MS = 20_000 // фейерверк за ответ не короче 20 секунд
@@ -57,6 +57,17 @@ const say = (kind: keyof typeof LINES, mood: Mood) => {
   const list = LINES[kind]
   world.hero = { mood, text: list[Math.floor(Math.random() * list.length)] ?? '', textAt: world.time }
   moodUntil = world.time + 5
+}
+
+// Строка с ошибкой рисуется много раз, считаем её один раз. Старые ошибки при открытии переписки не в счёт.
+const seenErrors = new Set<string>()
+const noteError = (id: string | undefined) => {
+  if (id === undefined || seenErrors.has(id)) return
+  seenErrors.add(id)
+  if (!isWorking) return
+  pulse.errors += 1
+  if (hasEffects) world.alarmAt = world.time
+  say('error', 'angry')
 }
 
 const wake = () => {
@@ -177,21 +188,12 @@ export const register: Register = on => {
     return done
   })
 
-  on('classic.PostToolUse', async ($, e, next) => {
-    countTool(pulse, e.tool_name, e.tool_input)
-    if (isPulseOpen) $.ui.invalidate('ui.render')
-    return next(e)
-  })
-
-  on('classic.PostToolUseFailure', async ($, e, next) => {
-    countTool(pulse, e.tool_name, e.tool_input)
-    if (!e.is_interrupt) {
-      pulse.errors += 1
-      if (hasEffects) world.alarmAt = world.time
-      say('error', 'angry')
-    }
-    if (isPulseOpen) $.ui.invalidate('ui.render')
-    return next(e)
+  // События classic.* Claude Code пользовательским модам не отдаёт, поэтому действия берём из ответа модели.
+  on('turn.step', async function* ($, e, next) {
+    const step = yield* next(e)
+    for (const call of step.toolUses) countTool(pulse, call.name, call.input)
+    if (isPulseOpen && step.toolUses.length) $.ui.invalidate('ui.render')
+    return step
   })
 
   // ---------- команды
@@ -271,6 +273,15 @@ export const register: Register = on => {
     return Box({ children: [Raster({ key: SCENE, ...size, cells: frame() })] })
   })
 
+  // ---------- переписка на два символа правее, чтобы не рвать рамку
+
+  on('ui.render', { component: ['UserMessage', 'AssistantMessage', 'ToolUse', 'ToolResult', 'ToolProgress', 'ToolGroup', 'CommandOutput', 'InfoNotice', 'TurnDuration', 'Welcome', 'Spinner'] }, async ($, e, next) => {
+    if (e.surface !== 'terminal') return next(e)
+    const own = await next(e)
+    const { Box } = $.ui.resolve(e)
+    return Box({ paddingLeft: 2, paddingRight: 2, children: [own] })
+  })
+
   // ---------- «Думаю… (1m 37s · ↓ 10.8k tokens)» и волна под ней
 
   on('ui.render', { component: 'Spinner' }, async ($, e, next) => {
@@ -336,6 +347,7 @@ export const register: Register = on => {
   // Действие с ошибкой: красная линия, чтобы его было видно при прокрутке.
   on('ui.render', { component: 'ToolUse' }, async ($, e, next) => {
     if (e.surface !== 'terminal' || !e.props.isErrored || e.props.isInterrupted) return next(e)
+    noteError(e.props.tool_use_id)
     const own = await next(e)
     const { Box, Text } = $.ui.resolve(e)
     const line = glowLine('error', e.viewport?.columns ?? 80, 'ошибка')
@@ -343,6 +355,12 @@ export const register: Register = on => {
       flexDirection: 'column',
       children: [own, Text({ wrap: 'truncate', children: line.map(p => Text({ color: p.color, children: [p.text] })) })],
     })
+  })
+
+  // Команды, свёрнутые в одну строку: ошибка внутри группы тоже считается.
+  on('ui.render', { component: 'ToolGroup' }, async ($, e, next) => {
+    for (const call of e.props.calls) if (call.isErrored && !call.isInterrupted) noteError(call.tool_use_id)
+    return next(e)
   })
 
   // Приветствие при запуске.
